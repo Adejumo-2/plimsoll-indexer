@@ -45,6 +45,14 @@ parameters:
       minimum: 1
       maximum: 1000
       default: 100
+  ReporterAddress:
+    name: address
+    in: path
+    required: true
+    description: Stellar account (G...) or contract (C...) address of a reporter
+    schema:
+      type: string
+      pattern: '^[GC][A-Z2-7]{55}$'
   BreakdownHash:
     name: hash
     in: path
@@ -124,6 +132,96 @@ schemas:
       - horizon_url
       - coverage_ledger_id
       - reporter_registry_id
+  StakeLock:
+    type: object
+    properties:
+      address:
+        type: string
+      locked:
+        type: boolean
+      unlock_ledger:
+        type: [integer, "null"]
+        description: First ledger at which no current dispute holds the stake; null when it is not locked
+      as_of_ledger:
+        type: integer
+        description: Ledger up to which dispute events are indexed
+      disputes:
+        type: array
+        description: The disputes holding the stake, longest hold first
+        items:
+          type: object
+          properties:
+            sac:
+              type: string
+            report_as_of:
+              type: string
+              format: date-time
+            disputer:
+              type: string
+            hold_until_ledger:
+              type: integer
+            opened_ledger:
+              type: integer
+            opened_at:
+              type: string
+              format: date-time
+            tx_hash:
+              type: string
+          required: [sac, report_as_of, disputer, hold_until_ledger, opened_ledger, opened_at, tx_hash]
+    required: [address, locked, unlock_ledger, as_of_ledger, disputes]
+  ReporterAnchor:
+    type: [object, "null"]
+    description: >
+      Whether the reporter's account and a domain name each other: the
+      account's on-chain home_domain points at the domain, and ACCOUNTS in the
+      domain's stellar.toml (SEP-1) lists the account. null until it is checked.
+    properties:
+      status:
+        type: string
+        enum: [verified, not_listed, no_home_domain, error]
+        description: >
+          verified when both directions hold; not_listed when the domain's
+          stellar.toml does not list the account; no_home_domain when the
+          account names no domain; error when the stellar.toml could not be read
+      home_domain:
+        type: string
+        description: Domain the account names, empty when there is none or it is not a valid host name
+      checked_at:
+        type: string
+        format: date-time
+      verified_at:
+        type: [string, "null"]
+        format: date-time
+        description: Last successful verification of this home_domain, kept when a later check fails
+    required: [status, home_domain, checked_at, verified_at]
+  ReserveProof:
+    type: object
+    properties:
+      sac:
+        type: string
+      proof_hash:
+        type: string
+        description: Merkle root of the reserve evidence, 32 bytes in hex
+      tier:
+        type: string
+        enum: [transcribed, issuer_signed, auditor_signed]
+      reporter:
+        type: string
+      as_of:
+        type: string
+        format: date-time
+      doc_hash:
+        type: string
+      doc_uri:
+        type: string
+      posted_ledger:
+        type: integer
+      posted_at:
+        type: string
+        format: date-time
+      tx_hash:
+        type: string
+    required: [sac, proof_hash, tier, reporter, as_of, doc_hash, doc_uri, posted_ledger, posted_at, tx_hash]
   Supply:
     type: object
     properties:
@@ -627,6 +725,8 @@ schemas:
   Reporter:
     type: object
     properties:
+      anchor:
+        $ref: '#/components/schemas/ReporterAnchor'
       role:
         type: string
         enum:
