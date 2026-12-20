@@ -115,7 +115,10 @@ Containers: `docker compose up --build` (Postgres on host port 54329, indexer on
 Pending schema migrations (`internal/store/migrations/`) are applied on start,
 under an advisory lock, so deploying a new version needs no separate migration
 step and several instances can start at once. `schema_migrations` records the
-version each database is at. Stop with `SIGINT` or `SIGTERM`: HTTP requests and
+version each database is at. To see what a new version will change first, run its
+binary with `migrate -dry-run`: it prints the pending migrations and their SQL
+in a read-only transaction. It does not run them, so it cannot tell whether one
+would fail on the data or how long it would take. Stop with `SIGINT` or `SIGTERM`: HTTP requests and
 jobs in flight get up to `SHUTDOWN_TIMEOUT` (30s) to end. A supply post in
 flight is cancelled rather than finished, so on an instance that posts follow
 [Drain and restart the supply poster](runbook-poster-drain.md).

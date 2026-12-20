@@ -51,7 +51,7 @@ func main() {
 		case "keygen":
 			os.Exit(runKeygenCommand(args))
 		case "migrate":
-			os.Exit(runMigrateCommand(args))
+			os.Exit(runMigrateCommand(args, os.Stdout, os.Stderr))
 		case "reindex":
 			os.Exit(runReindexCommand(args))
 		case "backfill":
