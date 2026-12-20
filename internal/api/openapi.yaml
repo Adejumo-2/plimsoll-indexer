@@ -53,6 +53,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /healthz/db:
+    get:
+      summary: Database connection health
+      description: >
+        Runs a query on a pooled Postgres connection and reports how long it took,
+        with the state of the pool. Independent of ingest progress, which /healthz
+        covers. The check gives up after 2 seconds.
+      operationId: databaseHealthCheck
+      responses:
+        '200':
+          description: Postgres answered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  latency_ms:
+                    type: number
+                    description: Duration of the check, including any wait for a free connection.
+                    example: 0.412
+                  pool:
+                    $ref: '#/components/schemas/ConnectionPool'
+                required: [status, latency_ms, pool]
+        '503':
+          description: >
+            Postgres is unreachable or did not answer in time. details carries the
+            same latency_ms and pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: The configured store cannot check its connection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /metrics:
     get:
       summary: Prometheus metrics
@@ -2443,6 +2483,21 @@ components:
             total_stake is zero.
           example: 7500
       required: [reporter, name, tier, report_count, last_report_as_of, stake, weight_bps]
+    ConnectionPool:
+      type: object
+      description: The indexer's Postgres connection pool, as it was before the check.
+      properties:
+        max_connections:
+          type: integer
+          description: Size limit of the pool.
+        open_connections:
+          type: integer
+          description: Connections that exist, in use, idle or being opened.
+        in_use_connections:
+          type: integer
+        idle_connections:
+          type: integer
+      required: [max_connections, open_connections, in_use_connections, idle_connections]
     Dispute:
       type: object
       properties:

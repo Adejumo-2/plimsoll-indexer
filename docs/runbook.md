@@ -146,6 +146,21 @@ schema is `ErrorResponse` in `internal/api/openapi.yaml`.
   is the repost interval plus slack. `last_event_age_seconds` is absent until
   the first event is stored.
 
+`GET /healthz/db` checks only the Postgres connection, so it tells a database
+problem from an ingest problem:
+
+```json
+{"status":"ok","latency_ms":0.412,
+ "pool":{"max_connections":8,"open_connections":3,"in_use_connections":1,"idle_connections":2}}
+```
+
+It answers `503 db_unavailable` when the query fails or takes over 2 seconds,
+with `latency_ms` and `pool` under `details`; the cause is in the logs.
+`in_use_connections` equal to `max_connections` means the pool is exhausted.
+
+With `INGEST_EVENT_TYPES` set, `last_event_age_seconds` on `/healthz` counts
+only the selected types.
+
 Other checks:
 
 - `GET /v1/assets` shows each asset's latest supply snapshot and its age.

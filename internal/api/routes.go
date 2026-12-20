@@ -71,6 +71,50 @@ responses:
 		},
 		{
 			Method:  "GET",
+			Pattern: "/healthz/db",
+			Handle:  (*Server).connectionHealth,
+			Doc: `
+summary: Database connection health
+description: >
+  Runs a query on a pooled Postgres connection and reports how long it took,
+  with the state of the pool. Independent of ingest progress, which /healthz
+  covers. The check gives up after 2 seconds.
+operationId: databaseHealthCheck
+responses:
+  '200':
+    description: Postgres answered
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            status:
+              type: string
+              example: "ok"
+            latency_ms:
+              type: number
+              description: Duration of the check, including any wait for a free connection.
+              example: 0.412
+            pool:
+              $ref: '#/components/schemas/ConnectionPool'
+          required: [status, latency_ms, pool]
+  '503':
+    description: >
+      Postgres is unreachable or did not answer in time. details carries the
+      same latency_ms and pool.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorResponse'
+  '501':
+    description: The configured store cannot check its connection
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorResponse'`,
+		},
+		{
+			Method:  "GET",
 			Pattern: "/metrics",
 			Handle:  (*Server).metrics,
 			Doc: `
