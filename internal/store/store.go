@@ -341,7 +341,7 @@ type ReplayStats struct {
 //
 // An event the decoder rejects stops the replay with its id; the batches
 // before it stay applied.
-func (s *Store) ReplayRawEvents(ctx context.Context, batchSize int) (ReplayStats, error) {
+func (s *Store) ReplayRawEvents(ctx context.Context, batchSize int, filter soroban.EventFilter) (ReplayStats, error) {
 	if batchSize <= 0 {
 		batchSize = 500
 	}
@@ -357,7 +357,7 @@ func (s *Store) ReplayRawEvents(ctx context.Context, batchSize int) (ReplayStats
 		}
 		decoded := make([]any, 0, len(batch))
 		for _, r := range batch {
-			ev, err := soroban.Decode(r.Info())
+			ev, err := filter.Decode(r.Info())
 			if err != nil {
 				return stats, fmt.Errorf("replay: %w", err)
 			}

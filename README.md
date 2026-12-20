@@ -104,6 +104,25 @@ are, so it is safe on a live database, and on an empty one that holds only
 Run it once after upgrading to a version that reads more events. Disputes, for
 example, were kept only in `raw_events` before the indexer decoded them.
 
+### Indexing only some event types
+
+`INGEST_EVENT_TYPES` limits which events become rows in the typed tables:
+
+```bash
+INGEST_EVENT_TYPES=asset_listed,supply_posted,reserve_posted
+```
+
+Empty, the default, indexes every type. Events left out are still fetched and
+kept in `raw_events`, so after widening the list run `replay` once to fill in
+their history. The filter applies to live ingestion, `replay`, `reindex`,
+`backfill` and reconciliation; `backfill-event-type` names its type itself.
+
+The indexer refuses to start on a list that would leave wrong data behind: an
+unknown name, a type without the ones it depends on (`report_disputed` without
+`dispute_resolved`, say), or no `supply_posted` on an instance that posts
+supply. Upgrade events are always indexed, because the contract version stored
+with every event comes from them. Rows indexed before a type was left out stay.
+
 ### Reporter anchors
 
 Within about a minute of indexing a registration, the indexer checks that the
